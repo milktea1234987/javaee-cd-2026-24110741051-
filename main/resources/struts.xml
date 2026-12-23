@@ -1,0 +1,172 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE struts PUBLIC
+        "-//Apache Software Foundation//DTD Struts Configuration 2.5//EN"
+        "http://struts.apache.org/dtds/struts-2.5.dtd">
+<struts>
+
+    <constant name="struts.devMode" value="true"/>
+    <constant name="struts.i18n.encoding" value="UTF-8"/>
+    <constant name="struts.action.extension" value="action"/>
+    <!-- 放行静态资源，避免 css/js 被 Struts2 拦截 -->
+    <constant name="struts.action.excludePattern" value="/css/.*,/js/.*,/images/.*"/>
+    <constant name="struts.ui.theme" value="simple"/>
+    <constant name="struts.configuration.xml.reload" value="true"/>
+
+    <package name="milk" namespace="/" extends="struts-default">
+
+        <interceptors>
+            <!-- 只校验登录 -->
+            <interceptor name="authInterceptor" class="com.milk.interceptor.AuthInterceptor"/>
+            <!-- 校验登录 + 管理员身份 -->
+            <interceptor name="adminInterceptor" class="com.milk.interceptor.AuthInterceptor">
+                <param name="role">1</param>
+            </interceptor>
+
+            <interceptor-stack name="milkStack">
+                <interceptor-ref name="defaultStack"/>
+                <interceptor-ref name="authInterceptor"/>
+            </interceptor-stack>
+
+            <interceptor-stack name="adminStack">
+                <interceptor-ref name="defaultStack"/>
+                <interceptor-ref name="adminInterceptor"/>
+            </interceptor-stack>
+        </interceptors>
+
+        <global-results>
+            <result name="login" type="redirect">/login.action</result>
+            <result name="forbidden" type="redirect">/index.action</result>
+        </global-results>
+
+        <!-- ==================== 前台：茶单首页 ==================== -->
+        <action name="index" class="com.milk.action.ProductAction" method="index">
+            <result name="success">/WEB-INF/views/index.jsp</result>
+        </action>
+
+        <!-- ==================== 用户 ==================== -->
+        <action name="login" class="com.milk.action.UserAction" method="login">
+            <result name="input">/WEB-INF/views/login.jsp</result>
+            <result name="success" type="redirect">/index.action</result>
+            <result name="admin" type="redirect">/adminProducts.action</result>
+        </action>
+
+        <action name="register" class="com.milk.action.UserAction" method="register">
+            <result name="input">/WEB-INF/views/register.jsp</result>
+            <result name="loginPage" type="redirect">/login.action</result>
+        </action>
+
+        <action name="logout" class="com.milk.action.UserAction" method="logout">
+            <result name="success" type="redirect">/login.action</result>
+        </action>
+
+        <!-- ==================== 购物车 ==================== -->
+        <action name="cart" class="com.milk.action.CartAction" method="view">
+            <result name="success">/WEB-INF/views/cart.jsp</result>
+        </action>
+
+        <action name="cartAdd" class="com.milk.action.CartAction" method="add">
+            <result name="cart" type="redirect">/cart.action</result>
+            <result name="home" type="redirect">/index.action</result>
+        </action>
+
+        <action name="cartUpdate" class="com.milk.action.CartAction" method="update">
+            <result name="success" type="redirect">/cart.action</result>
+        </action>
+
+        <action name="cartRemove" class="com.milk.action.CartAction" method="remove">
+            <result name="success" type="redirect">/cart.action</result>
+        </action>
+
+        <action name="cartClear" class="com.milk.action.CartAction" method="clear">
+            <result name="success" type="redirect">/cart.action</result>
+        </action>
+
+        <!-- ==================== 订单（会员） ==================== -->
+        <action name="orderSubmit" class="com.milk.action.OrderAction" method="submit">
+            <interceptor-ref name="milkStack"/>
+            <result name="success" type="redirect">/orders.action</result>
+            <result name="cartPage" type="redirect">/cart.action</result>
+        </action>
+
+        <action name="orders" class="com.milk.action.OrderAction" method="list">
+            <interceptor-ref name="milkStack"/>
+            <result name="success">/WEB-INF/views/orders.jsp</result>
+        </action>
+
+        <action name="orderCancel" class="com.milk.action.OrderAction" method="cancel">
+            <interceptor-ref name="milkStack"/>
+            <result name="success" type="redirect">/orders.action</result>
+        </action>
+
+        <!-- ==================== 积分商城 ==================== -->
+        <action name="points" class="com.milk.action.PointsAction" method="index">
+            <interceptor-ref name="milkStack"/>
+            <result name="success">/WEB-INF/views/points.jsp</result>
+        </action>
+
+        <action name="pointsExchange" class="com.milk.action.PointsAction" method="exchange">
+            <interceptor-ref name="milkStack"/>
+            <result name="success" type="redirect">/points.action</result>
+        </action>
+
+        <!-- ==================== 后台：饮品管理 ==================== -->
+        <action name="adminProducts" class="com.milk.action.ProductAction" method="adminList">
+            <interceptor-ref name="adminStack"/>
+            <result name="success">/WEB-INF/views/admin/products.jsp</result>
+        </action>
+
+        <action name="adminProductEdit" class="com.milk.action.ProductAction" method="edit">
+            <interceptor-ref name="adminStack"/>
+            <result name="success">/WEB-INF/views/admin/product_edit.jsp</result>
+            <result name="list" type="redirect">/adminProducts.action</result>
+        </action>
+
+        <action name="adminProductSave" class="com.milk.action.ProductAction" method="save">
+            <interceptor-ref name="adminStack"/>
+            <result name="list" type="redirect">/adminProducts.action</result>
+        </action>
+
+        <action name="adminProductDelete" class="com.milk.action.ProductAction" method="delete">
+            <interceptor-ref name="adminStack"/>
+            <result name="list" type="redirect">/adminProducts.action</result>
+        </action>
+
+        <action name="adminProductToggle" class="com.milk.action.ProductAction" method="toggle">
+            <interceptor-ref name="adminStack"/>
+            <result name="list" type="redirect">/adminProducts.action</result>
+        </action>
+
+        <!-- ==================== 后台：会员管理 ==================== -->
+        <action name="adminMembers" class="com.milk.action.UserAction" method="adminMembers">
+            <interceptor-ref name="adminStack"/>
+            <result name="success">/WEB-INF/views/admin/members.jsp</result>
+        </action>
+
+        <action name="adminMemberPoints" class="com.milk.action.UserAction" method="adminMemberPoints">
+            <interceptor-ref name="adminStack"/>
+            <result name="members" type="redirect">/adminMembers.action</result>
+        </action>
+
+        <action name="adminMemberStatus" class="com.milk.action.UserAction" method="adminMemberStatus">
+            <interceptor-ref name="adminStack"/>
+            <result name="members" type="redirect">/adminMembers.action</result>
+        </action>
+
+        <action name="adminMemberDelete" class="com.milk.action.UserAction" method="adminMemberDelete">
+            <interceptor-ref name="adminStack"/>
+            <result name="members" type="redirect">/adminMembers.action</result>
+        </action>
+
+        <!-- ==================== 后台：订单管理 ==================== -->
+        <action name="adminOrders" class="com.milk.action.OrderAction" method="adminList">
+            <interceptor-ref name="adminStack"/>
+            <result name="success">/WEB-INF/views/admin/orders.jsp</result>
+        </action>
+
+        <action name="adminOrderStatus" class="com.milk.action.OrderAction" method="adminStatus">
+            <interceptor-ref name="adminStack"/>
+            <result name="success" type="redirect">/adminOrders.action</result>
+        </action>
+
+    </package>
+</struts>
